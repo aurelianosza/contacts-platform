@@ -1,0 +1,49 @@
+version: '3.0'
+
+services:
+  nginx:
+    image: "nginx:latest"
+    container_name: "nginx"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./environment/nginx/conf.d:/etc/nginx/conf.d
+      - ./environment/nginx/html:/usr/share/nginx/html
+      - ./projects/contacts-platform:/var/www/contacts-platform:ro
+    restart: unless-stopped
+    networks:
+      - default
+
+  php85:
+    build:
+      context: ./environment/php85
+      dockerfile: Dockerfile
+    container_name: "php85"
+    volumes:
+      - ./projects/contacts-platform:/var/www/contacts-platform
+      - ./environment/php85/php.ini:/usr/local/etc/php/conf.d/custom.ini
+    restart: unless-stopped
+    working_dir: /var/www/contacts-platform
+    networks:
+      - default
+
+  mysql:
+    image: "mysql:latest"
+    container_name: "mysql"
+    environment:
+      MYSQL_ROOT_PASSWORD: "rootpassword"
+      MYSQL_DATABASE: "mydatabase"
+      MYSQL_USER: "myuser"
+      MYSQL_PASSWORD: "mypassword"
+    ports:
+      - "6603:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    networks:
+      - default
+
+networks:
+  default:
+    driver: bridge
